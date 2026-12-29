@@ -248,19 +248,16 @@ $('#cform').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries([...new F
  note.textContent="Press Send in your email app. If it didn't open, ";const b=document.createElement('button');b.type='button';b.textContent='copy the message';b.onclick=()=>put(b,'To: '+me+'\nSubject: '+f.subject+'\n\n'+text,'copy the message');note.append(b)}}
 </script>
 <script>
-// the dot of the i: one lap over the name when the page opens or someone points at it, a small hop at each new section
+// the dot of the i: it keeps hopping over the name, lap after lap (still for visitors who ask for less motion)
 {const me=document.querySelector('nav .me'),L=[...me.querySelectorAll('i')],ball=me.querySelector('.ball'),dot=ball.firstChild;let busy=0;
 const up='cubic-bezier(.2,.7,.5,1)',down='cubic-bezier(.5,0,.8,.3)',ok=()=>!busy&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&ball.animate;
 const press=(e,t)=>e.animate([{transform:'none',color:'var(--ink)'},{transform:'scaleY(.84)',color:'var(--hot)',offset:.35},{transform:'none',color:'var(--ink)'}],{delay:Math.max(0,t-50),duration:300,easing:'ease-out'});
 const lap=()=>{if(!ok())return;busy=1;const em=parseFloat(getComputedStyle(me).fontSize),mid=e=>{const r=e.getBoundingClientRect();return r.left+r.width/2},x0=mid(L[L.length-1]);
- const top=k=>k>=L.length-1?0:/[RMhld]/.test(L[k].textContent)?-.05:.13,first=420,hop=105,T=first+hop*(L.length-1),x=[{offset:0,transform:'none'}],y=[{offset:0,transform:'none',easing:up},{offset:first/2/T,transform:`translateY(${-.62*em}px)`,easing:down}];
+ const top=k=>k>=L.length-1?0:/[RMhld]/.test(L[k].textContent)?-.05:.13,first=500,hop=135,T=first+hop*(L.length-1),x=[{offset:0,transform:'none'}],y=[{offset:0,transform:'none',easing:up},{offset:first/2/T,transform:`translateY(${-.62*em}px)`,easing:down}];
  L.forEach((e,k)=>{const t=first+hop*k,h=top(k)*em,n=top(k+1)*em;
   x.push({offset:t/T,transform:`translateX(${mid(e)-x0}px)`});y.push({offset:t/T,transform:`translateY(${h}px)`,easing:up});if(L[k+1])y.push({offset:(t+hop/2)/T,transform:`translateY(${Math.min(h,n)-.2*em}px)`,easing:down});press(e,t)});
- ball.animate(x,T);dot.animate(y,T).onfinish=()=>busy=0};
-const jump=()=>{if(!ok())return;busy=1;const em=parseFloat(getComputedStyle(me).fontSize);press(L[L.length-1],460);
- dot.animate([{transform:'none',easing:up},{transform:`translateY(${-.6*em}px)`,offset:.5,easing:down},{transform:'none'}],460).onfinish=()=>busy=0};
-me.addEventListener('pointerenter',lap);me.addEventListener('focus',()=>me.matches(':focus-visible')&&lap());document.fonts.ready.then(()=>setTimeout(lap,900));
-let was=null;new MutationObserver(()=>{const n=document.querySelector('nav a.now');if(n!=was){was=n;jump()}}).observe(document.querySelector('nav div'),{subtree:true,attributeFilter:['class']})}
+ ball.animate(x,T);dot.animate(y,T).onfinish=()=>{busy=0;lap()}};
+document.fonts.ready.then(()=>setTimeout(lap,900));matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',lap)}
 </script>
 <script type="module" src="scene.js"></script>
 <script type="module" src="bot.js"></script>
