@@ -117,16 +117,22 @@ const wide={
  phone:[[3.05,.42,1.4,.02,-.3,.04,.76],[2.05,.3,1,.03,-.3,.02,.9],[-10,1.5,-3,0,1.5,.3,1],[-10,-7,-4,0,3,0,1],[10,7,-4,0,-2,0,1],[11,-1,-6,0,-1,0,1],[12,-1,-7,0,-1,0,1]],
  lap:[[1.6,-.3,-.5,.18,-.26,0,.86],[11,-1.6,-4,.2,-1.2,0,.9],[-2.3,-.85,.3,.24,.42,0,.95],[-11,-3,-3,.2,1.4,0,.9],[-2.3,-.85,.4,.2,.3,0,.95],[-12,-2,-6,.2,1,0,.9],[-13,-2,-7,.2,1,0,.9]],
  label:[[11,-6,-6,0,2,0,.6],[11,-5,-6,.4,2,0,.6],[10,-4,-5,.4,1.6,0,.6],[2.15,.3,0,0,-.5,0,.88],[11,4,-4,-.4,-1.6,.3,.6],[8,5,-6,0,-2,0,.6],[8,5,-6,0,-2,0,.6]]};
-const tall={
- phone:[[.66,1.68,1,.02,-.4,.05,.35],[0,1.72,.4,.04,-.35,.02,.44],[-5,1.5,-3,0,1.5,.3,.6],[-5,-4,-4,0,3,0,.6],[5,2,-4,0,-2,0,.6],[5,-1,-6,0,-1,0,.6],[6,-1,-7,0,-1,0,.6]],
- lap:[[-.2,1.55,-.8,.22,.3,0,.45],[5,1,-4,.2,-1.2,0,.55],[0,.72,0,.24,.3,0,.58],[-5,-3,-3,.2,1.4,0,.5],[0,.75,0,.2,.2,0,.58],[-5,-2,-6,.2,1,0,.5],[-6,-2,-7,.2,1,0,.5]],
- label:[[5,-6,-6,0,2,0,.4],[5,-5,-6,.4,2,0,.4],[5,-4,-5,.4,1.6,0,.4],[0,1.76,0,0,-.4,0,.42],[5,4,-4,-.4,-1.6,.3,.4],[5,5,-6,0,-2,0,.4],[5,5,-6,0,-2,0,.4]]};
+// phones: each device sits in the empty space (.gap) of its section and scrolls with it, so it never meets the text
+// section: [left/right of centre (share of the width), depth, turnX, turnY, turnZ, share of the space's height, share of the width]
+const tall={phone:{0:[.27,.5,.02,-.4,.05,.86,1],1:[0,0,.03,-.3,.02,.96,1]},lap:{0:[-.1,0,.2,.28,0,.92,.7],2:[0,0,.2,.26,0,.96,.88],4:[0,0,.18,.2,0,.96,.88]},label:{3:[0,0,.02,-.32,0,.9,.8]}};
+const real={phone:[1.75,3.65],lap:[4.5,3.3,1.3],label:[3.05,3.25]},dock={phone:{g:0,k:0,p:0},lap:{g:0,k:0,p:0},label:{g:3,k:0,p:0}};let gaps=[],best={i:0,v:0,y:0},codeT=0,codeHold=0;
+const seat=(o,n,dt)=>{const H=canvas.clientHeight||innerHeight,zz=cam.position.z,ppw=H/(2*zz*Math.tan(PI*16/180)),d=dock[n];
+ const see=Object.keys(tall[n]).map(i=>{const g=gaps[i];if(!g)return{i:+i,v:0,y:0,h:1};const y=g[0]-scrollY,v=clamp((min(y+g[1],innerHeight-66)-max(y,60))/g[1]);return{i:+i,v,y:y+g[1]/2,h:g[1],p:clamp((innerHeight*.86-y)/max(1,innerHeight*.86-72))}});
+ const top=see.reduce((a,b)=>b.v>a.v?b:a),go=top.v>0&&top.i!=d.g;let m=see.find(e=>e.i==d.g);
+ const to=go?0:ease(m.v,.04,.45);d.k=calm?1:mix(d.k,to,1-Math.exp(-dt*(go?22:11)));if(go&&(d.k<.04||calm)){d.g=top.i;m=top}
+ d.p=m.p;const[x,z,rx,ry,rz,fh,fw]=tall[n][d.g],near=(zz-z)/zz,k=min(m.h*fh/real[n][1],innerWidth*fw/real[n][0])/ppw*near;
+ o.position.set(x*innerWidth/ppw*near,(H/2-m.y)/ppw*near-(real[n][2]||0)*k,z);o.rotation.set(rx,ry,rz);o.scale.setScalar(max(.001,k*d.k));o.visible=d.k>.01;if(m.v>best.v)best=m;return ppw};
 const tones=['#a23a35','#9c3531','#a23a35','#a5403a','#9a3330','#d08a68','#c26b52'].map(c=>new T.Color(c));
 const floors=[-1.16,-1.5,-1.4,-1.35,-1.4,-1.6,-1.6],floorOn=[.38,1,.7,1,.7,0,0],sparkOn=[1,1,1,1,1,.4,.3],beamOn=[1,1,1,1,1,.35,.55];
 let pose=wide,tops=[],hs=[],goal=0,pos=0;
-const size=()=>{const w=innerWidth,h=canvas.clientHeight||innerHeight;gl.setPixelRatio(dpr);gl.setSize(w,h,false);fx.size();cam.aspect=w/h;pose=w<=860?tall:wide;
+let sized='';const size=()=>{const w=innerWidth,h=canvas.clientHeight||innerHeight;if(sized!=w+'x'+h){sized=w+'x'+h;gl.setPixelRatio(dpr);gl.setSize(w,h,false);fx.size()}cam.aspect=w/h;pose=w<=860?tall:wide;
  // keep the same width of stage visible on narrower desktop windows
- cam.position.z=pose==wide?10.4*max(1,1.6/cam.aspect):10.4*max(1,.5/cam.aspect);scene.fog.near=cam.position.z+1.2;scene.fog.far=cam.position.z+12;cam.updateProjectionMatrix();tops=secs.map(s=>s.getBoundingClientRect().top+scrollY);hs=secs.map(s=>s.offsetHeight);read()};
+ cam.position.z=pose==wide?10.4*max(1,1.6/cam.aspect):10.4*max(1,.5/cam.aspect);scene.fog.near=cam.position.z+1.2;scene.fog.far=cam.position.z+12;cam.updateProjectionMatrix();tops=secs.map(s=>s.getBoundingClientRect().top+scrollY);hs=secs.map(s=>s.offsetHeight);gaps=secs.map(s=>{const g=s.querySelector('.gap');return g&&g.offsetHeight?[g.getBoundingClientRect().top+scrollY,g.offsetHeight]:null});read()};
 const read=()=>{const y=scrollY,H=innerHeight;let i=0;while(i<6&&y>=tops[i+1]-1)i++;goal=i+clamp((y-tops[i])/max(1,hs[i]),0,.9999);if(y+H>=root.scrollHeight-2)goal=6.4;
  const at=goal>=6?6:y+H*.4>=tops[i+1]?i+1:i;links.forEach((a,k)=>{a.classList.toggle('now',k+1==at)})};
 const place=(o,list,i,f)=>{const a=list[i],b=list[min(6,i+1)],v=a.map((n,k)=>mix(n,b[k],f));o.position.set(v[0],v[1],v[2]+sin(f*PI)*-.8);o.rotation.set(v[3],v[4],v[5]);o.scale.setScalar(v[6])};
@@ -140,32 +146,33 @@ addEventListener('scroll',()=>{read();if(calm)draw(0)},{passive:true});addEventL
 function draw(dt){
  pos=calm?goal:mix(pos,goal,1-Math.exp(-dt*6));cx=mix(cx,mx,1-Math.exp(-dt*5));cy=mix(cy,my,1-Math.exp(-dt*5));
  const i=min(6,~~pos),q=pos-i,left=i==5?(1-q)*hs[5]/innerHeight:0,f=i==5?ease(left,1.8,1.05):ease(q,.66,1),on=n=>i==n?1-f:i==n-1?f:0,run=n=>i==n?clamp(q/.66):i>n?1:0;
- place(phone,pose.phone,i,f);place(lap,pose.lap,i,f);place(label,pose.label,i,f);
- const b=sin(time*.9)*.05,c=sin(time*.7+1.5)*.04,up=1-ease(intro,.15,1);
- phone.position.y+=b-up*3.4;lap.position.y+=c-up*.7;
+ const T1=pose==tall,b=sin(time*.9)*(T1?.025:.05),c=sin(time*.7+1.5)*(T1?.02:.04),up=(1-ease(intro,.15,1))*(T1?.12:1);
+ if(T1){best={i:0,v:0,y:0};seat(phone,'phone',dt);seat(lap,'lap',dt);seat(label,'label',dt)}else{place(phone,pose.phone,i,f);place(lap,pose.lap,i,f);place(label,pose.label,i,f);phone.visible=lap.visible=true}
+ const pg=dock.phone,lg=dock.lap;
+ phone.position.y+=b-(T1?0:up*3.4);lap.position.y+=c-up*.7;
  // the closing devices scroll up with the contact section, so they never sit behind its text
- if(left){const d=left*2*cam.position.z*Math.tan(PI*16/180);phone.position.y-=d;lap.position.y-=d}
- phone.rotation.y+=up*-2.6;
+ if(left&&!T1){const d=left*2*cam.position.z*Math.tan(PI*16/180);phone.position.y-=d;lap.position.y-=d}
+ phone.rotation.y+=up*(T1?pg.g?0:-20:-2.6);
  ember.uniforms.t.value=time;ember.uniforms.px.value=gl.domElement.height*1.75;ember.uniforms.amp.value=ease(intro,.3,1)*(i==5?.55:1);
  // hero to ZenWe: one full turn, showing the back; then the screens lift out
- const z=run(1);if(!drag){spin+=sv;sv*=.93;spin=mix(spin,0,1-Math.exp(-dt*1.1))}
- phone.rotation.y+=(i==0?f:1)*PI*2+z*.55+spin;
- const open=i==1?ease(q,.22,.5)*(1-ease(q,.7,.92)):0;
+ const z=T1?0:run(1);if(!drag){spin+=sv;sv*=.93;spin=mix(spin,0,1-Math.exp(-dt*1.1))}
+ phone.rotation.y+=(T1?(pg.g==1?ease(pg.p,.1,.85):1):i==0?f:1)*PI*2+z*.55+spin;
+ const open=T1?(pg.g==1?ease(pg.p,.6,.98):0):i==1?ease(q,.22,.5)*(1-ease(q,.7,.92)):0;
  cards.forEach((m,k)=>{const t=open;m.visible=t>.002;m.material.opacity=clamp(t*2.2);const small=pose==tall?.72:1;m.position.set([-1.42,1.42][k]*t*small,[.14,-.14][k]*t,.1-.42*t);m.rotation.y=[.22,-.1][k]*t;m.scale.setScalar(mix(1,.86,t))});
- want(i==0&&q<.5?['home','places','dish'][~~(time/3.2)%3]:i==1?(z<.4?'menu':z<.75?'search':'dish'):'home');
+ want(T1?(pg.g==0?['home','places','dish']:['menu','search','dish'])[~~(time/3.2)%3]:i==0&&q<.5?['home','places','dish'][~~(time/3.2)%3]:i==1?(z<.4?'menu':z<.75?'search':'dish'):'home');
  if(nxt){slide+=dt/.55;const s=clamp(slide);drawPhone(cur,nxt,1-(1-s)**3);if(s>=1){cur=nxt;nxt=''}}
  // laptop lid: opens in the intro, shuts on the way out, opens again for the hospital
- const lidOpen=i==0?ease(intro,.1,.75)*(1-f):i==1?0:i==2?ease(q,.02,.34):1;lid.rotation.x=mix(PI/2-.01,-.3,lidOpen);
- {const code=i==4||(i==3&&f>.02);showLap(code?'code':'hosp',run(4));if(!code&&!calm&&intro>.75)hospShow(dt)}
- lap.rotation.y+=(i==2?(q-.3)*-.35:i==4?(q-.3)*-.3:0);
- build(i==3?ease(q,.0,.5):i<3?0:1);label.visible=i==3||(i==2&&f>0)||(i==4&&q<.05);if(i==3)label.rotation.y+=ease(q,.1,.55)*.5*(1-f);
+ const lidOpen=T1?(lg.g==0?ease(intro,.1,.75):lg.g==2?ease(lg.p,.25,.85):1):i==0?ease(intro,.1,.75)*(1-f):i==1?0:i==2?ease(q,.02,.34):1;lid.rotation.x=mix(PI/2-.01,-.3,lidOpen);
+ {const code=T1?lg.g==4:i==4||(i==3&&f>.02);if(T1){if(!code)codeT=codeHold=0;else if(lg.p>.7||codeT>.05){const hold=codeT>=.52&&codeT<.56&&root.dataset.stop=='5'&&(codeHold+=dt)<7;if(!hold)codeT=min(1,codeT+dt/(root.dataset.stop=='6'&&codeT<.62?2.2:9))}}showLap(code?'code':'hosp',T1?(calm?1:codeT):run(4));if(!code&&!calm&&intro>.75)hospShow(dt)}
+ if(!T1)lap.rotation.y+=(i==2?(q-.3)*-.35:i==4?(q-.3)*-.3:0);
+ build(T1?(calm?1:ease(dock.label.p,.3,.95)):i==3?ease(q,.0,.5):i<3?0:1);if(!T1)label.visible=i==3||(i==2&&f>0)||(i==4&&q<.05);if(i==3&&!T1)label.rotation.y+=ease(q,.1,.55)*.5*(1-f);
  // light follows the project; reflections sweep across the metal
  const tone=rim.color.copy(tones[i]).lerp(tones[min(6,i+1)],f);rim2.color.copy(tone);glow.material.color.copy(tone);
- const side=mix([2.4,2,-2,2,-2,0,.3][i],[2,-2,2,-2,0,.3,.3][i],f)*(pose==tall?.1:1);rim.position.set(side+3.2,1.6,-2.4);rim2.position.set(side-3,-1.4,-2);glow.position.x=side*1.35;glow.material.opacity=.92;glow.position.y=pose==tall?(i==6?-1.5:1.6):0;
+ const side=mix([2.4,2,-2,2,-2,0,.3][i],[2,-2,2,-2,0,.3,.3][i],f)*(pose==tall?.1:1);rim.position.set(side+3.2,1.6,-2.4);rim2.position.set(side-3,-1.4,-2);glow.position.x=side*1.35;{const H=canvas.clientHeight||innerHeight;glow.material.opacity=T1?.5*best.v:.92;glow.position.y=T1?(best.v?(H/2-best.y)/(H/(2*cam.position.z*Math.tan(PI*16/180))):glow.position.y):0}
  scene.environmentRotation.y=time*.09+pos*.9;for(const m of glassy)m.envMapRotation.y=scene.environmentRotation.y;const lum=(.6+.4*ease(intro,0,.7))*(i==5?1-.55*on(5):1);scene.environmentIntensity=.95*lum;key.intensity=1.5*lum;
  dust.rotation.y=sin(pos*.5)*.35;
  cam.position.x=cx*.45;cam.position.y=-cy*.28;cam.lookAt(0,0,0);
- const to=a=>mix(a[i],a[min(6,i+1)],f);fx.focus.set(side*1.1,glow.position.y,0);fx.floorY=to(floors);fx.floor=pose==tall?0:to(floorOn)*(1-.75*sin(f*PI))*ease(intro,.5,1);fx.beams=to(beamOn)*ease(intro,.2,1);fx.sparks=ease(intro,.3,1)*to(sparkOn);
+ const to=a=>mix(a[i],a[min(6,i+1)],f);fx.focus.set(side*1.1,glow.position.y,0);fx.floorY=to(floors);fx.floor=pose==tall?0:to(floorOn)*(1-.75*sin(f*PI))*ease(intro,.5,1);fx.beams=to(beamOn)*ease(intro,.2,1)*(T1?.6:1);fx.sparks=ease(intro,.3,1)*to(sparkOn);
  fx.wind=mix(fx.wind,clamp((goal-pos)*1.6,-1.6,1.6),.2);const hh=cam.position.z*Math.tan(PI*16/180);fx.pointer.set(cx*hh*cam.aspect,-cy*hh,0);ember.uniforms.lin.value=fx.level?1:0;fx.render(dt,time)}
 
 const tick=now=>{const raw=(now-last)/1000||0,dt=min(.05,raw);last=now;time+=dt;intro=min(1,intro+dt/2.3);draw(dt);

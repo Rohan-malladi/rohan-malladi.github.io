@@ -54,7 +54,7 @@ let lastPick='';const pickOne=a=>{if(typeof a=='string')return a;const o=a.filte
 let at=0,moving=null,free=calm,playing=0,playT=0,doneAt=0,lastWheel=0,typeT=0,said='',mood='wave',moodAt=performance.now();
 const H=()=>innerHeight,maxY=()=>root.scrollHeight-H();
 const topOf=q=>{const e=$(q);return e.getBoundingClientRect().top+scrollY};
-const yOf=k=>{const s=stops[k],e=$(s.el);if(k==stops.length-1)return maxY();return clamp(topOf(s.el)+(root.classList.contains('gl')?e.offsetHeight*s.at:0)-(s.pad||0),0,maxY())};
+const yOf=k=>{const s=stops[k],e=$(s.el);if(k==stops.length-1)return maxY();return clamp(topOf(s.el)+(root.classList.contains('gl')&&innerWidth>860?e.offsetHeight*s.at:0)-(s.pad||0),0,maxY())};
 const roomy=()=>H()>=600;                       // very short windows keep normal scrolling so nothing is cut off
 const guided=()=>!free&&!touch&&roomy();
 
@@ -109,7 +109,7 @@ if(synth||Object.keys(clips).length){addEventListener('pointerdown',wake,true);a
  bVoice.onclick=()=>{muted=!muted;try{localStorage.setItem('rohan-muted',muted?'1':'0')}catch{}voiceLabel();if(!muted)woke=true;if(running)perform(said,idx);else if(!muted)perform(said)}}else bVoice.hidden=true;
 
 const say=t=>{if(t==said)return;said=t;live.textContent=t;perform(t)};
-const label=()=>{bBack.disabled=at==0;bNext.textContent=at==stops.length-1?'Start again':'Next';bPlay.textContent=playing?'Pause':'Play tour';bFree.textContent=free?'Let Rohan scroll':'Scroll freely';bFree.setAttribute('aria-pressed',free)};
+const label=()=>{root.dataset.stop=at;bBack.disabled=at==0;bNext.textContent=at==stops.length-1?'Start again':'Next';bPlay.textContent=playing?'Pause':'Play tour';bFree.textContent=free?'Let Rohan scroll':'Scroll freely';bFree.setAttribute('aria-pressed',free)};
 const setMood=m=>{mood=m;moodAt=performance.now()};
 
 const GROW=360,STROKE=720,REST=440,HOLD=.46;     // ms, and the part of each stroke where his palm is on the page
@@ -133,7 +133,7 @@ const go=(k,text)=>{k=clamp(k,0,stops.length-1);clearTimeout(playT);hush();const
  // like a finger on a big touchscreen; long trips get more strokes
  const n=tap?1:clamp(Math.round(push/470),1,4),big=innerWidth<861?150:min(236,H()*.36);setMood('carry');
  moving={from,to,y1,y2,tap,t0:performance.now(),n,ms:GROW+n*STROKE+REST,big,grip:tap?.5:min(.5,REACH*big/VIEW/(push/n)),finish,tell,k,text:text||stops[k].say}};
-const nearest=()=>{let b=0;for(let i=0;i<stops.length;i++)if(scrollY>=yOf(i)-H()*.45)b=i;return b};
+const nearest=()=>{let b=0;for(let i=0;i<stops.length;i++)if(scrollY>=yOf(i)-H()*.45&&!(i&&at<i&&yOf(i)==yOf(i-1)))b=i;return b};
 const stopPlay=()=>{if(playing){playing=0;after=null;clearTimeout(playT);label()}};
 const step=d=>{d=Math.sign(d);const n=nearest();if(abs(yOf(at)-scrollY)>H()*.6)at=n;go(d>0&&at==stops.length-1?at:at+d)};
 
